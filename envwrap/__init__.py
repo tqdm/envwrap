@@ -1,25 +1,16 @@
 """Override parameter defaults via environment variables & config files."""
 import logging
 import os
-from functools import partial, partialmethod
-
-try:
-    from functools import cache  # py>=3.9, yapf: disable
-except ImportError:
-    from functools import lru_cache
-    cache = lru_cache(maxsize=None)
+from functools import cache, partial, partialmethod
 from inspect import signature
 from pathlib import Path, PurePath
+from types import UnionType
 from typing import Union, get_args, get_origin
 from warnings import warn
 
 from platformdirs import PlatformDirs
 
-try:
-    from types import UnionType  # py>=3.10, yapf: disable
-    UNIONS = (Union, UnionType)
-except ImportError:
-    UNIONS = (Union,)
+UNIONS = (Union, UnionType)
 CONTAINERS = list, tuple, set, frozenset, dict, bytes, bytearray
 NONES = frozenset(('none', 'null', ''))
 TRUES = frozenset(('true', 'yes', 'on', '1', 'y', 't'))
