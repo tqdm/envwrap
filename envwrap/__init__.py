@@ -31,9 +31,13 @@ def read_config(fpath: PurePath) -> dict:
     elif ext == 'json':
         from json import loads
     elif ext in ('ini', 'cfg'):
-        from configparser import ConfigParser
+        from configparser import ConfigParser, Error
         parser = ConfigParser()
-        parser.read_string(fpath.read_text())
+        try:
+            parser.read_string(fpath.read_text())
+        except Error as exc:
+            warn(f"Skipping invalid config: {fpath}: {exc}", UserWarning, stacklevel=2)
+            return {}
         res = {sec: dict(parser.items(sec)) for sec in parser.sections() if sec.count('.') == 0}
         for sec in parser.sections():
             if sec.count('.') == 1:

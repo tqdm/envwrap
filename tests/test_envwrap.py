@@ -314,6 +314,13 @@ def test_bad_config(tmp_path, monkeypatch):
     assert get_defaults('badwrap', '', 'funcname') == {}
 
 
+def test_warn_bad_config(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "badwrap.ini").write_text("[a\nbroken = ]\n")
+    with pytest.warns(UserWarning, match="Skipping invalid config"):
+        assert read_config(tmp_path / "badwrap.ini") == {}
+
+
 def test_read_config(tmp_path):
     (fpath := tmp_path / "unsupported.txt").write_text("")
     with pytest.raises(TypeError, match="Unsupported"):
