@@ -132,10 +132,10 @@ def cast(value, typ):
         raise TypeError(f"{typ}: {value}")
     base = get_origin(typ) or typ        # `list[int]` -> `list`
     if isinstance(base, type):
+        if isinstance(value, base):      # already parsed (e.g. config file)
+            return value
         if issubclass(base, CONTAINERS): # would mangle `str`s char-by-char
             raise TypeError(f"{typ}: unparseable; use `types={{'param_name': ast.literal_eval}}`")
-        if isinstance(value, base):
-            return value
     if not isinstance(value, str):
         return typ(value)
     if typ is bool:

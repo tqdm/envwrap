@@ -162,6 +162,13 @@ def test_cast(typ, value, expect):
     assert cast(value, typ) == expect
 
 
+def test_cast_container_passthrough():
+    assert [1, 2] == cast([1, 2], list)
+    assert {"a": 1} == cast({"a": 1}, dict)
+    with pytest.raises(TypeError):
+        cast("1,2", list)
+
+
 @pytest.mark.parametrize('typ,value', [(bool, "maybe"), (None, "42"), (type(None), 0), (int, "x"),
                                        (list, "abc"), (list[int], "1,2"), (dict, "ab")])
 def test_cast_invalid(typ, value):
