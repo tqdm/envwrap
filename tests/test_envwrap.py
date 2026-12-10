@@ -4,7 +4,7 @@ from ast import literal_eval
 from collections import defaultdict
 from pathlib import Path
 from textwrap import dedent
-from typing import List, Optional, Union
+from typing import Optional, Union
 
 import pytest
 
@@ -162,8 +162,15 @@ def test_cast(typ, value, expect):
     assert cast(value, typ) == expect
 
 
+def test_cast_container_passthrough():
+    assert [1, 2] == cast([1, 2], list)
+    assert {"a": 1} == cast({"a": 1}, dict)
+    with pytest.raises(TypeError):
+        cast("1,2", list)
+
+
 @pytest.mark.parametrize('typ,value', [(bool, "maybe"), (None, "42"), (type(None), 0), (int, "x"),
-                                       (list, "abc"), (List[int], "1,2"), (dict, "ab")])
+                                       (list, "abc"), (list[int], "1,2"), (dict, "ab")])
 def test_cast_invalid(typ, value):
     with pytest.raises((TypeError, ValueError)):
         cast(value, typ)
@@ -176,7 +183,7 @@ def test_none(monkeypatch):
         monkeypatch.setenv(f"NONEWRAP_{k}", v)
 
     @envwrap("nonewrap", types={'fallback': Optional[int]})
-    def func(optional: Optional[int] = 5, hinted: int = None, default=None, fallback=1, keep="s",
+    def func(optional: int | None = 5, hinted: int = None, default=None, fallback=1, keep="s",
              empty="s"):
         return optional, hinted, default, fallback, keep, empty
 
@@ -208,12 +215,24 @@ def test_types_defaultdict(monkeypatch):
     assert func() == ({'a': 1}, 16, "seven")
 
 
+def test_optional_bool(monkeypatch):
+    monkeypatch.setenv('BOOLWRAP_empty', '')
+    monkeypatch.setenv('BOOLWRAP_null', 'null')
+    monkeypatch.setenv('BOOLWRAP_no', 'no')
+
+    @envwrap("boolwrap", types={'null': Optional[bool], 'no': Optional[bool]})
+    def func(empty: bool | None = True, null=True, no=True):
+        return empty, null, no
+
+    assert func() == (False, None, False)
+
+
 def test_union(monkeypatch):
     monkeypatch.setenv('UNIONWRAP_a', "1.5")
     monkeypatch.setenv('UNIONWRAP_b', "on")
 
     @envwrap("unionwrap", types={'b': Union[int, bool]})
-    def func(a: Union[int, float] = None, b=None):
+    def func(a: int | float = None, b=None):
         return a, b
 
     assert func() == (1.5, True)
@@ -225,7 +244,7 @@ def test_containers(monkeypatch):
     monkeypatch.setenv('CONTWRAP_typed', "1,2")
 
     @envwrap("contwrap")
-    def func(items: list = None, typed: List[int] = None):
+    def func(items: list = None, typed: list[int] = None):
         return items, typed
 
     assert func() == ("abc", "1,2")
@@ -264,7 +283,7 @@ def test_conf_types(tmp_path, monkeypatch, convert_config, expect):
     monkeypatch.setenv('TYPWRAP_both', "9")   # env wins over config -> converted
 
     @envwrap("typwrap", convert_config=convert_config)
-    def func(flag=False, num: int = 0, name: str = "", nothing: Optional[int] = 1, envnum: int = 0,
+    def func(flag=False, num: int = 0, name: str = "", nothing: int | None = 1, envnum: int = 0,
              both: int = 0):
         return flag, num, name, nothing, envnum, both
 
@@ -314,6 +333,13 @@ def test_bad_config(tmp_path, monkeypatch):
     assert get_defaults('badwrap', '', 'funcname') == {}
 
 
+def test_warn_bad_config(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "badwrap.ini").write_text("[a\nbroken = ]\n")
+    with pytest.warns(UserWarning, match="Skipping invalid config"):
+        assert read_config(tmp_path / "badwrap.ini") == {}
+
+
 def test_read_config(tmp_path):
     (fpath := tmp_path / "unsupported.txt").write_text("")
     with pytest.raises(TypeError, match="Unsupported"):
@@ -322,3 +348,6 @@ def test_read_config(tmp_path):
     (fpath := tmp_path / "nested.ini").write_text("[a.b.c]\nd = 1\n")
     with pytest.warns(UserWarning, match="nested section"):
         assert read_config(fpath) == {}
+
+    (fpath := tmp_path / "empty.yml").write_text("")
+    assert read_config(fpath) == {}

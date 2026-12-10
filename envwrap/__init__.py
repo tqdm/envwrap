@@ -1,25 +1,16 @@
 """Override parameter defaults via environment variables & config files."""
 import logging
 import os
-from functools import partial, partialmethod
-
-try:
-    from functools import cache  # py>=3.9, yapf: disable
-except ImportError:
-    from functools import lru_cache
-    cache = lru_cache(maxsize=None)
+from functools import cache, partial, partialmethod
 from inspect import signature
 from pathlib import Path, PurePath
+from types import UnionType
 from typing import Union, get_args, get_origin
 from warnings import warn
 
 from platformdirs import PlatformDirs
 
-try:
-    from types import UnionType  # py>=3.10, yapf: disable
-    UNIONS = (Union, UnionType)
-except ImportError:
-    UNIONS = (Union,)
+UNIONS = (Union, UnionType)
 CONTAINERS = list, tuple, set, frozenset, dict, bytes, bytearray
 NONES = frozenset(('none', 'null', ''))
 TRUES = frozenset(('true', 'yes', 'on', '1', 'y', 't'))
@@ -40,9 +31,13 @@ def read_config(fpath: PurePath) -> dict:
     elif ext == 'json':
         from json import loads
     elif ext in ('ini', 'cfg'):
-        from configparser import ConfigParser
+        from configparser import ConfigParser, Error
         parser = ConfigParser()
-        parser.read_string(fpath.read_text())
+        try:
+            parser.read_string(fpath.read_text())
+        except Error as exc:
+            warn(f"Skipping invalid config: {fpath}: {exc}", UserWarning, stacklevel=2)
+            return {}
         res = {sec: dict(parser.items(sec)) for sec in parser.sections() if sec.count('.') == 0}
         for sec in parser.sections():
             if sec.count('.') == 1:
@@ -54,7 +49,7 @@ def read_config(fpath: PurePath) -> dict:
     else:
         raise TypeError(f"Unsupported config filetype: {fpath}")
 
-    return loads(fpath.read_text())
+    return loads(fpath.read_text()) or {} # e.g. empty yaml -> `None`
 
 
 @cache
@@ -74,7 +69,7 @@ def _defaults(name: str, app: str, func: str) -> tuple:
             if app in cfg and func in cfg[app]:
                 overrides.update(cfg[app][func])
         except Exception as exc:
-            log.debug(f"Exception ignored: {exc}")
+            log.debug("Exception ignored: %s", exc)
     for pth, base in (
         (conf.site_config_path, name),
         (conf.site_config_path, app),
@@ -103,7 +98,7 @@ def _defaults(name: str, app: str, func: str) -> tuple:
                         if func in cfg:
                             overrides.update(cfg[func])
                 except Exception as exc:
-                    log.debug(f"Exception ignored: {exc}")
+                    log.debug("Exception ignored: %s", exc)
     if app:
         prefixes = name, f"{name}_{app}", f"{name}_{func}", f"{name}_{app}_{func}"
     else:
@@ -111,7 +106,7 @@ def _defaults(name: str, app: str, func: str) -> tuple:
     env = {}
     for prefix in prefixes:
         prefix = prefix.upper() + "_"
-        log.debug(f"Looking for variables: {prefix}*")
+        log.debug("Looking for variables: %s*", prefix)
         env.update(
             (k[len(prefix):].lower(), v) for k, v in os.environ.items() if k.startswith(prefix))
     return overrides, env
@@ -137,10 +132,10 @@ def cast(value, typ):
         raise TypeError(f"{typ}: {value}")
     base = get_origin(typ) or typ        # `list[int]` -> `list`
     if isinstance(base, type):
+        if isinstance(value, base):      # already parsed (e.g. config file)
+            return value
         if issubclass(base, CONTAINERS): # would mangle `str`s char-by-char
             raise TypeError(f"{typ}: unparseable; use `types={{'param_name': ast.literal_eval}}`")
-        if isinstance(value, base):
-            return value
     if not isinstance(value, str):
         return typ(value)
     if typ is bool:
@@ -168,7 +163,8 @@ def _candidate_types(param, types, key):
     yield from _iter_union_types(fallback)
 
 
-def envwrap(name: str, app: str = "", types: dict = None, is_method=False, convert_config=True):
+def envwrap(name: str, app: str = "", types: dict | None = None, is_method=False,
+            convert_config=True):
     """Function decorator overriding default arguments.
 
     Precedence (descending):
