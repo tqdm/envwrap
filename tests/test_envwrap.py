@@ -336,3 +336,6 @@ def test_read_config(tmp_path):
     (fpath := tmp_path / "nested.ini").write_text("[a.b.c]\nd = 1\n")
     with pytest.warns(UserWarning, match="nested section"):
         assert read_config(fpath) == {}
+
+    (fpath := tmp_path / "empty.yml").write_text("")
+    assert read_config(fpath) == {}

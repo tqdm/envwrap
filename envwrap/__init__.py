@@ -49,7 +49,7 @@ def read_config(fpath: PurePath) -> dict:
     else:
         raise TypeError(f"Unsupported config filetype: {fpath}")
 
-    return loads(fpath.read_text())
+    return loads(fpath.read_text()) or {} # e.g. empty yaml -> `None`
 
 
 @cache
