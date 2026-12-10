@@ -4,7 +4,7 @@ import os
 from functools import cache, partial, partialmethod
 from inspect import signature
 from pathlib import Path, PurePath
-from types import UnionType
+from types import NoneType, UnionType
 from typing import Union, get_args, get_origin
 from warnings import warn
 
@@ -126,7 +126,7 @@ def cast(value, typ):
     - supports word-like str conversion to `bool` and `None`
     - passes non-`str` `value`s (e.g. already parsed upstream)
     """
-    if typ is None or typ is type(None):
+    if typ is None or typ is NoneType:
         if value is None or (isinstance(value, str) and value.strip().lower() in NONES):
             return None
         raise TypeError(f"{typ}: {value}")

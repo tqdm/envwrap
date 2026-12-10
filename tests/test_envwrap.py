@@ -258,7 +258,7 @@ def test_no_default(monkeypatch):
     def func(a: int, b=1):
         return a, b
 
-    assert func() == ("abc", 2)
+    assert func() == ("abc", 2) # pylint: disable=no-value-for-parameter
 
 
 def test_method(monkeypatch):

@@ -1,23 +1,23 @@
 [build-system]
-requires = ["setuptools>=42", "setuptools-scm[toml]>=3.4"]
-build-backend = "setuptools.build_meta"
+requires = ['setuptools>=42', 'setuptools-scm[toml]>=3.4']
+build-backend = 'setuptools.build_meta'
 
 [tool.setuptools_scm]
 
 [tool.setuptools.packages.find]
-include = ["envwrap"]
+include = ['envwrap']
 
 [project.urls]
-repository = "https://github.com/tqdm/envwrap"
-changelog = "https://github.com/tqdm/envwrap/releases"
+repository = 'https://github.com/tqdm/envwrap'
+changelog = 'https://github.com/tqdm/envwrap/releases'
 
 [project]
-name = "envwrap"
-dynamic = ["version"]
-maintainers = [{name = "tqdm developers", email = "devs@tqdm.ml"}]
+name = 'envwrap'
+dynamic = ['version']
+maintainers = [{name = "tqdm developers", email = 'tqdm@cdcl.ml'}]
 description = "Override parameter defaults via environment variables & config files"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = '>=3.10'
 keywords = ["config", "environment", "env", "defaults", "partial", "appdir", "appdirs", "platformdirs"]
 license = {text = "MPL-2.0"}
 # Trove classifiers (https://pypi.org/pypi?%3Aaction=list_classifiers)
@@ -36,24 +36,24 @@ classifiers = [
     "Operating System :: POSIX",
     "Operating System :: Unix"]
 dependencies = [
-    "platformdirs",
-    "toml; python_version < '3.11'",
-    "PyYAML",
+    'platformdirs',
+    'toml; python_version < "3.11"',
+    'PyYAML',
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=6", "pytest-cov", "toml"]
+dev = ['pytest>=6', 'pytest-cov', 'toml']
 
 [project.scripts]
-envwrap = "envwrap.cli:main"
+envwrap = 'envwrap.cli:main'
 
 [tool.bandit]
-exclude_dirs = ["tests"]
+exclude_dirs = ['tests']
 
 [tool.flake8]
 max_line_length = 99
-extend_ignore = ["E261"]
-exclude = [".git", "__pycache__", "build", "dist", ".eggs"]
+extend_ignore = ['E261']
+exclude = ['.git', '__pycache__', 'build', 'dist', '.eggs']
 
 [tool.yapf]
 spaces_before_comment = [15, 20]
@@ -69,15 +69,20 @@ blank_line_before_nested_class_or_def = false
 
 [tool.isort]
 line_length = 99
-known_first_party = ["envwrap", "tests"]
+known_first_party = ['envwrap', 'tests']
 
 [tool.pytest.ini_options]
-minversion = "6.0"
-log_level = "INFO"
-testpaths = ["tests"]
+minversion = '6.0'
+log_level = 'INFO'
+testpaths = ['tests']
 addopts = "-v --tb=short -rxs -W=error --durations=0 --durations-min=0.1"
 
 [tool.coverage.run]
 branch = true
 [tool.coverage.report]
 show_missing = true
+
+[tool.prospector.pydocstyle]
+disable = ['D205', 'D213', 'D415']
+[tool.prospector.mccabe.options]
+max-complexity = 39
