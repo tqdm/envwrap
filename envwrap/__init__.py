@@ -65,7 +65,7 @@ def _defaults(name: str, app: str, func: str) -> tuple:
             if app in cfg and func in cfg[app]:
                 overrides.update(cfg[app][func])
         except Exception as exc:
-            log.debug(f"Exception ignored: {exc}")
+            log.debug("Exception ignored: %s", exc)
     for pth, base in (
         (conf.site_config_path, name),
         (conf.site_config_path, app),
@@ -94,7 +94,7 @@ def _defaults(name: str, app: str, func: str) -> tuple:
                         if func in cfg:
                             overrides.update(cfg[func])
                 except Exception as exc:
-                    log.debug(f"Exception ignored: {exc}")
+                    log.debug("Exception ignored: %s", exc)
     if app:
         prefixes = name, f"{name}_{app}", f"{name}_{func}", f"{name}_{app}_{func}"
     else:
@@ -102,7 +102,7 @@ def _defaults(name: str, app: str, func: str) -> tuple:
     env = {}
     for prefix in prefixes:
         prefix = prefix.upper() + "_"
-        log.debug(f"Looking for variables: {prefix}*")
+        log.debug("Looking for variables: %s*", prefix)
         env.update(
             (k[len(prefix):].lower(), v) for k, v in os.environ.items() if k.startswith(prefix))
     return overrides, env
@@ -159,7 +159,8 @@ def _candidate_types(param, types, key):
     yield from _iter_union_types(fallback)
 
 
-def envwrap(name: str, app: str = "", types: dict = None, is_method=False, convert_config=True):
+def envwrap(name: str, app: str = "", types: dict | None = None, is_method=False,
+            convert_config=True):
     """Function decorator overriding default arguments.
 
     Precedence (descending):
