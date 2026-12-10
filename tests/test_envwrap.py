@@ -215,6 +215,18 @@ def test_types_defaultdict(monkeypatch):
     assert func() == ({'a': 1}, 16, "seven")
 
 
+def test_optional_bool(monkeypatch):
+    monkeypatch.setenv('BOOLWRAP_empty', '')
+    monkeypatch.setenv('BOOLWRAP_null', 'null')
+    monkeypatch.setenv('BOOLWRAP_no', 'no')
+
+    @envwrap("boolwrap", types={'null': Optional[bool], 'no': Optional[bool]})
+    def func(empty: bool | None = True, null=True, no=True):
+        return empty, null, no
+
+    assert func() == (False, None, False)
+
+
 def test_union(monkeypatch):
     monkeypatch.setenv('UNIONWRAP_a', "1.5")
     monkeypatch.setenv('UNIONWRAP_b', "on")
